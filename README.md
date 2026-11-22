@@ -1,15 +1,16 @@
 # Bismuth
 
 Bismuth is an open-source, 100% free, general purpose Discord bot just like MEE6, Dyno, etc.
+I made it because I was sick of other bots having random paywalls and, not so important but still, not being open source.
+It's made with discord.py, React and Python in general.
 
 It's currently still in very early alpha, but the website can be found at https://bismuth.fabbeyond.dev
-Please note that inviting doesn't work at all right now, but it will be fixed soon.
 
-| Folder | What it is | Run |
-|--------|-----------|-----|
-| `api/` | Backend API (Python) | `cd api && python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python main.py` |
-| `bot/` | Discord bot (discord.py) | `cd bot && python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python bot.py` |
-| `site/` | Dashboard website (Vite + React) | `cd site && npm install && npm run dev` |
+| Folder  | What it is                       | Run                                                                                                       |
+| ------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `api/`  | Backend API (Python)             | `cd api && python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python main.py` |
+| `bot/`  | Discord bot (discord.py)         | `cd bot && python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python bot.py`  |
+| `site/` | Dashboard website (Vite + React) | `cd site && npm install && npm run dev`                                                                   |
 
 Each folder needs its own `.env` (not committed, except the site's public Vite vars).
 
@@ -69,8 +70,8 @@ When everything works, the log shows each cog being loaded, followed by `Ready a
 
 ### Troubleshooting
 
-| Error | Fix |
-|---|---|
-| `PrivilegedIntentsRequired` | Turn on **Server Members Intent** in the Developer Portal |
-| `Connection refused` / `password authentication failed` | Check that PostgreSQL is running and `DATABASE_URL` is correct |
-| `KeyError: 'DISCORD_TOKEN'` | `.env` is missing, or you started the bot from a different folder |
+| Error                                                   | Fix                                                               |
+| ------------------------------------------------------- | ----------------------------------------------------------------- |
+| `PrivilegedIntentsRequired`                             | Turn on **Server Members Intent** in the Developer Portal         |
+| `Connection refused` / `password authentication failed` | Check that PostgreSQL is running and `DATABASE_URL` is correct    |
+| `KeyError: 'DISCORD_TOKEN'`                             | `.env` is missing, or you started the bot from a different folder |
