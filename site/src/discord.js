@@ -30,7 +30,9 @@ export function guildIconUrl(guild, size = 128) {
   return getCDN(`/icons/${guild.id}/${guild.icon}.${ext}?size=${size}`);
 }
 
+const { VITE_DISCORD_CLIENT_ID, VITE_DISCORD_SCOPE, VITE_DISCORD_PERMISSIONS } = import.meta.env;
+
 export const INVITE_URL = (guildId) =>
-  `https://discord.com/oauth2/authorize?client_id=${import.meta.env.VITE_DISCORD_CLIENT_ID}` +
-  `&scope=bot+applications.commands&permissions=268504128` +
+  `https://discord.com/oauth2/authorize?client_id=${VITE_DISCORD_CLIENT_ID}` +
+  `&scope=${encodeURIComponent(VITE_DISCORD_SCOPE)}&permissions=${VITE_DISCORD_PERMISSIONS}` +
   `&guild_id=${guildId}&disable_guild_select=true`;
