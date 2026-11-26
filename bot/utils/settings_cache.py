@@ -12,7 +12,8 @@ TTL = 15 * 60
 
 LEVEL_DEFAULTS = {
     "xp_min": 15, "xp_max": 25, "cooldown": 60,
-    "curve_a": 5, "curve_b": 50, "announce_channel_id": None
+    "curve_type": "quadratic", "curve_params": {"a": 5, "b": 50},
+    "announce_channel_id": None
 }
 
 class SettingsCache:

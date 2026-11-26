@@ -2,12 +2,15 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 import random
-import math
 import time
 
 from utils.utils import guild_module_active
 
 MAX_COOLDOWN = 3600
+CURVES = {
+    "linear": lambda n, p: p["[x_per_level"] * n,
+    "quadratic": lambda n, p:  p["a"] * n * n + p["b"] * n
+}
 
 class Levels(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -15,21 +18,25 @@ class Levels(commands.Cog):
         self._last_grant: dict[tuple[int, int], float] = {}
         self.prune_cooldowns.start()
 
-    def level_for_xp(self, xp: int, a: int, b: int):
-        if a == 0:
-            return xp // b
+    def xp_for_level(self, n: int, s: dict):
+        return CURVES[s["curve_type"]](n, s["curve_params"])
 
-        return (math.isqrt(b*b + 4 *a * xp) - b) // (2 * a)
+    def level_for_xp(self, xp: int, s: dict):
+        lo, hi = 0, 1
+        while self.xp_for_level(hi, s) <= xp:
+            lo, hi = hi, hi *2
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if self.xp_for_level(mid, s) <= xp:
+                lo = mid
+            else:
+                hi = mid
 
-    def xp_for_level(self, n: int, a: int, b: int):
-        return a * n * n + b * n
+        return lo
 
-    def level_progress(self, xp: int, a: int, b: int):
-        cur_level = self.level_for_xp(xp, a, b)
-        cur_xp = xp
-        xp_to_next_level = self.xp_for_level(cur_level+1, a, b)-cur_xp
-
-        return cur_xp, cur_level, xp_to_next_level
+    def level_progress(self, xp: int, s: dict):
+        level = self.level_for_xp(xp, s)
+        return xp, level, self.xp_for_level(level + 1, s) - xp
 
     async def cog_unload(self):
         self.prune_cooldowns.cancel()
@@ -74,8 +81,8 @@ class Levels(commands.Cog):
             message.guild.id, message.author.id, gained
         )
 
-        old_level = self.level_for_xp(new_xp - gained, s["curve_a"], s["curve_b"])
-        new_level = self.level_for_xp(new_xp, s["curve_a"], s["curve_b"])
+        old_level = self.level_for_xp(new_xp - gained, s)
+        new_level = self.level_for_xp(new_xp, s)
 
         if (new_level > old_level):
             await message.channel.send(f"{message.author.mention} reached level {new_level}")
@@ -100,7 +107,7 @@ class Levels(commands.Cog):
             gid, member.id
         ) or 0
 
-        cur_xp, level, xp_to_next_level = self.level_progress(xp, s["curve_a"], s["curve_b"])
+        cur_xp, level, xp_to_next_level = self.level_progress(xp, s)
 
         await interaction.response.send_message(
             f"{member.mention} is level {level} with {cur_xp} XP. They are missing {xp_to_next_level} XP to level up.",

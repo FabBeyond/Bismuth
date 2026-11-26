@@ -1,6 +1,7 @@
 from pathlib import Path
 import asyncpg
 import aiohttp
+import json
 
 import discord
 from discord.ext import commands
@@ -31,7 +32,7 @@ class Bismuth(commands.AutoShardedBot):
         self.session = None
 
     async def setup_hook(self):
-        self.pool = await asyncpg.create_pool(config.DATABASE_URL, min_size=1, max_size=10)
+        self.pool = await asyncpg.create_pool(config.DATABASE_URL, min_size=1, max_size=10, init=self.init_conn)
         self.session = aiohttp.ClientSession()
         await self.run_migrations()
 
@@ -49,6 +50,9 @@ class Bismuth(commands.AutoShardedBot):
             self.tree.copy_global_to(guild=guild)
             await self.tree.sync(guild=guild)
             log.info("Synced commands to dev guild %s", config.DEV_GUILD_ID)
+
+    async def init_conn(self, conn):
+        await conn.set_type_codec("jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
 
     async def close(self):
         if self.settings:
