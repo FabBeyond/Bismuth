@@ -24,17 +24,33 @@ class LevelSettings(BaseModel):
     xp_min: int = Field(default=15, ge=0)
     xp_max: int = Field(default=25, ge=0)
     cooldown: int = Field(default=60, ge=0, le=3600)
-    curve_a: int = Field(default=5, ge=0)
-    curve_b: int = Field(default=50, ge=0)
+    curve_type: Literal["linear", "quadratic"] = "quadratic"
+    curve_params: dict = Field(default_factory=lambda: {"a": 5, "b": 50})
     announce_channel_id: str | None = None
 
     @model_validator(mode="after")
     def check_ranges(self):
         if self.xp_min > self.xp_max:
             raise ValueError("xp_min must be <= xp_max")
-        if self.curve_a + self.curve_b == 0:
+        params = CURVE_PARAMS[self.curve_type].model_validate(self.curve_params)
+        self.curve_params = params.model_dump()
+
+        return self
+
+class LinearParams(BaseModel):
+    xp_per_level: int = Field(gt=0)
+
+class QuadraticParams(BaseModel):
+    a: int = Field(ge=0)
+    b: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def check_ranges(self):
+        if self.a + self.b == 0:
             raise ValueError("curve_a and curve_b can't both be 0")
         return self
+
+CURVE_PARAMS = {"linear": LinearParams, "quadratic": QuadraticParams}
 
 class SendMessage(BaseModel):
     message: str = Field(min_length=1, max_length=2000)

@@ -7,10 +7,14 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from config import DATABASE_URL, FRONTEND_URL, SECURE_COOKIES, SESSION_SECRET
 from routes import auth, guilds, modules
+import json
+
+async def init_conn(conn):
+    await conn.set_type_codec("jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.db = await asyncpg.create_pool(DATABASE_URL)
+    app.state.db = await asyncpg.create_pool(DATABASE_URL, init=init_conn)
     yield
     await app.state.db.close()
 

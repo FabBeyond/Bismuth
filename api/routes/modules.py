@@ -141,20 +141,40 @@ async def delete_honeypot(request: Request, guild_id: int, channel_id: int, g: d
         raise HTTPException(404, "Honeypot channel not found")
     return {"ok": True}
 
-# Leveling disabled
-# @router.get("/api/guilds/{guild_id}/modules/levels")
-# async def list_leveling_settings(request: Request, guild_id: int, g: dict = Depends(require_guild_manager)):
-#
-#     row = await request.app.state.db.fetchrow(
-#         """
-#         SELECT xp_min, xp_max, cooldown, curve_a, curve_b,
-#             announce_channel_id::text AS announce_channel_id
-#         FROM level_settings WHERE guild_id = $1
-#         """,
-#         guild_id
-#     )
-#
-#     return dict(row) if row else LevelSettings().model_dump()
+@router.get("/api/guilds/{guild_id}/modules/levels")
+async def list_leveling_settings(request: Request, guild_id: int, g: dict = Depends(require_guild_manager)):
+
+    row = await request.app.state.db.fetchrow(
+        """
+        SELECT xp_min, xp_max, cooldown, curve_type, curve_params,
+            announce_channel_id::text AS announce_channel_id
+        FROM level_settings WHERE guild_id = $1
+        """,
+        guild_id
+    )
+
+    return dict(row) if row else LevelSettings().model_dump()
+
+@router.post("/api/guilds/{guild_id}/modules/levels")
+async def save_leveling_settings(request: Request, guild_id: int, body: LevelSettings, g: dict = Depends(require_guild_manager)):
+    if body.announce_channel_id:
+        await channel_guild_check(guild_id, body.announce_channel_id)
+
+    await request.app.state.db.execute(
+        """
+        INSERT INTO level_settings (guild_id, xp_min, xp_max, cooldown, curve_type, curve_params, announce_channel_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        On CONFLICT (guild_id) DO UPDATE SET
+            xp_min = EXCLUDED.xp_min,
+            xp_max = EXCLUDED.xp_max,
+            cooldown = EXCLUDED.cooldown,
+            curve_type = EXCLUDED.curve_type,
+            curve_params = EXCLUDED.curve_params,
+            announce_channel_id = EXCLUDED.announce_channel_id
+        """, guild_id, body.xp_min, body.xp_max, body.cooldown, body.curve_type, body.curve_params, int(body.announce_channel_id) if body.announce_channel_id else None
+    )
+
+    return {"ok": True}
 
 
 @router.post("/api/guilds/{guild_id}/modules/{module_id}/toggle",
