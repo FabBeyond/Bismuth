@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 import { useApi, api } from "../api";
 import StatusMessage from "../components/StatusMessage";
 import { useEffect, useState } from "react";
+import { ChannelSelect } from "../components/Select";
 
 const CURVES = {
   linear: {
@@ -40,6 +41,7 @@ export default function Leveling() {
   const [xpMin, setXPMin] = useState("");
   const [xpMax, setXPMax] = useState("");
   const [cooldown, setCooldown] = useState("");
+  const [announceChannelId, setAnnounceChannelId] = useState("");
 
   const [curveType, setCurveType] = useState("linear");
   const [params, setParams] = useState({});
@@ -59,7 +61,7 @@ export default function Leveling() {
         cooldown: Number(cooldown),
         curve_type: curveType,
         curve_params: numeric,
-        announce_channel_id: levelingInfo.data.announce_channel_id,
+        announce_channel_id: announceChannelId,
       },
     });
   }
@@ -71,6 +73,7 @@ export default function Leveling() {
     setXPMin(d.xp_min.toString());
     setXPMax(d.xp_max.toString());
     setCooldown(d.cooldown.toString());
+    setAnnounceChannelId(d.announce_channel_id.toString());
     setCurveType(d.curve_type);
     setParams(
       Object.fromEntries(
@@ -129,6 +132,18 @@ export default function Leveling() {
             <p className="field-hint">
               Cooldown to gain xp again after a message
             </p>
+          </div>
+          <div className="field">
+            <label htmlFor="leveling-announce-channel" className="field-label">
+              ANNOUNCEMENT CHANNEL
+            </label>
+            <ChannelSelect
+              channels={channels.data}
+              value={announceChannelId}
+              onChange={setAnnounceChannelId}
+              label="Action"
+            />
+            <p className="field-hint">Channel to post level-ups in.</p>
           </div>
         </div>
       </div>
@@ -206,56 +221,5 @@ function CurvePreview({ xp, maxLevel = 50 }) {
         strokeWidth="2"
       />
     </svg>
-  );
-}
-
-function LinearCurveSettings() {
-  return (
-    <div className="field">
-      <label htmlFor="leveling-curve-a" className="field-label">
-        CURVE A
-      </label>
-      <input
-        id="leveling-curve-a"
-        className="input"
-        type="text"
-        value={curveA}
-        onChange={(e) => setCurveA(e.target.value)}
-      />
-      <p className="field-hint">Steepness of the curve</p>
-    </div>
-  );
-}
-
-function QuadraticCurveSettings({ curveA, setCurveA, curveB, setCurveB }) {
-  return (
-    <>
-      <div className="field">
-        <label htmlFor="leveling-curve-a" className="field-label">
-          CURVE A
-        </label>
-        <input
-          id="leveling-curve-a"
-          className="input"
-          type="text"
-          value={curveA}
-          onChange={(e) => setCurveA(e.target.value)}
-        />
-        <p className="field-hint">Steepness of the curve</p>
-      </div>
-      <div className="field">
-        <label htmlFor="leveling-curve-b" className="field-label">
-          CURVE B
-        </label>
-        <input
-          id="leveling-curve-b"
-          className="input"
-          type="text"
-          value={curveB}
-          onChange={(e) => setCurveB(e.target.value)}
-        />
-        <p className="field-hint">Base of the curve</p>
-      </div>
-    </>
   );
 }
