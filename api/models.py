@@ -50,6 +50,10 @@ class QuadraticParams(BaseModel):
             raise ValueError("curve_a and curve_b can't both be 0")
         return self
 
+class LevelReward(BaseModel):
+    level: int = Field(ge=1)
+    role_id: int
+
 CURVE_PARAMS = {"linear": LinearParams, "quadratic": QuadraticParams}
 
 class SendMessage(BaseModel):

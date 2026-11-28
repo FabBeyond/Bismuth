@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from deps import require_guild_manager, require_module_id
-from models import ModuleUpdate, ReactionRole, AutoRole, Honeypot, LevelSettings
+from models import ModuleUpdate, ReactionRole, AutoRole, Honeypot, LevelSettings, LevelReward
 from discord_api import bot_put, channel_guild_check
 from urllib.parse import quote
 
@@ -154,6 +154,45 @@ async def list_leveling_settings(request: Request, guild_id: int, g: dict = Depe
     )
 
     return dict(row) if row else LevelSettings().model_dump()
+
+@router.post("/api/guilds/{guild_id}/modules/levels/reward")
+async def add_role_reward(request: Request, guild_id: int, body: LevelReward, g: dict = Depends(require_guild_manager)):
+    await request.app.state.db.execute(
+        """
+        INSERT INTO level_rewards (guild_id, level, role_id)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (guild_id, level) DO UPDATE SET role_id = EXCLUDED.role_id
+        """, guild_id, int(body.level), int(body.role_id)
+    )
+
+    return {"ok": True}
+
+@router.get("/api/guilds/{guild_id}/modules/levels/reward")
+async def list_role_rewards(request: Request, guild_id: int, g: dict = Depends(require_guild_manager)):
+    rows = await request.app.state.db.fetch(
+        "SELECT * FROM level_rewards WHERE guild_id = $1", guild_id
+    )
+
+    return [
+        {
+            "role_id": str(r["role_id"]),
+            "level": r["level"],
+        }
+        for r in rows
+    ]
+
+@router.delete("/api/guilds/{guild_id}/modules/levels/reward")
+async def delete_role_reward(request: Request, guild_id: int, level: int, g: dict = Depends(require_guild_manager)):
+    result = await request.app.state.db.execute(
+        """
+        DELETE FROM level_rewards
+        WHERE guild_id = $1 AND level = $2
+        """, guild_id, level
+    )
+
+    if result == "DELETE 0":
+        raise HTTPException(404, "Level reward not found")
+    return {"ok": True}
 
 @router.post("/api/guilds/{guild_id}/modules/levels")
 async def save_leveling_settings(request: Request, guild_id: int, body: LevelSettings, g: dict = Depends(require_guild_manager)):
