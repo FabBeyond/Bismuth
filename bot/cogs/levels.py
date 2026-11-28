@@ -58,7 +58,8 @@ class Levels(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.author.bot or message.guild is None:
+        member = message.author
+        if message.author.bot or not isinstance(member, discord.Member):
             return
 
         gid = message.guild.id
@@ -85,6 +86,17 @@ class Levels(commands.Cog):
         new_level = self.level_for_xp(new_xp, s)
 
         if (new_level > old_level):
+            rows = await self.bot.pool.fetch(
+                "SELECT role_id FROM level_rewards WHERE guild_id = $1 AND level > $2 AND level <= $3",
+                gid, old_level, new_level
+            )
+            roles = [r for row in rows if (r := message.guild.get_role(row["role_id"]))]
+            if roles:
+                try:
+                    await member.add_roles(*roles, reason=f"Reached level {new_level}")
+                except discord.Forbidden:
+                    pass
+
             await message.channel.send(f"{message.author.mention} reached level {new_level}")
 
 
