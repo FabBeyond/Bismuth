@@ -2,7 +2,16 @@ import { useParams } from "react-router";
 import { useApi, api } from "../api";
 import StatusMessage from "../components/StatusMessage";
 import { useEffect, useState } from "react";
-import { ChannelSelect } from "../components/Select";
+import { ChannelSelect, RoleSelect } from "../components/Select";
+import DeleteButton from "../components/DeleteButton";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 
 const CURVES = {
   linear: {
@@ -37,11 +46,15 @@ const CURVES = {
 export default function Leveling() {
   const { guildId } = useParams();
   const channels = useApi(`/guilds/${guildId}/channels`);
+  const roles = useApi(`/guilds/${guildId}/roles`);
   const levelingInfo = useApi(`/guilds/${guildId}/modules/levels`);
+  const levelRewards = useApi(`/guilds/${guildId}/modules/levels/reward`);
   const [xpMin, setXPMin] = useState("");
   const [xpMax, setXPMax] = useState("");
   const [cooldown, setCooldown] = useState("");
   const [announceChannelId, setAnnounceChannelId] = useState("");
+  const [rrLevel, setRRLevel] = useState("");
+  const [roleId, setRoleId] = useState("");
 
   const [curveType, setCurveType] = useState("linear");
   const [params, setParams] = useState({});
@@ -73,7 +86,7 @@ export default function Leveling() {
     setXPMin(d.xp_min.toString());
     setXPMax(d.xp_max.toString());
     setCooldown(d.cooldown.toString());
-    setAnnounceChannelId(d.announce_channel_id.toString());
+    setAnnounceChannelId(d.announce_channel_id?.toString() ?? "");
     setCurveType(d.curve_type);
     setParams(
       Object.fromEntries(
@@ -82,10 +95,32 @@ export default function Leveling() {
     );
   }, [levelingInfo.data]);
 
-  if (channels.loading || (levelingInfo.loading && !levelingInfo.data))
+  if (
+    channels.loading ||
+    (levelingInfo.loading && !levelingInfo.data) ||
+    roles.loading ||
+    levelRewards.loading
+  )
     return <StatusMessage>Loading...</StatusMessage>;
-  if (channels.error || levelingInfo.error)
+  if (channels.error || levelingInfo.error || roles.error || levelRewards.error)
     return <StatusMessage>Couldn't load server data.</StatusMessage>;
+
+  const roleName = (id) =>
+    roles.data.find((r) => r.id === id)?.name ?? "deleted-role";
+
+  async function addLevelReward() {
+    await api(`/guilds/${guildId}/modules/levels/reward`, {
+      method: "POST",
+      body: { level: rrLevel, role_id: roleId },
+    });
+    levelRewards.reload();
+  }
+  async function deleteRoleReward(level) {
+    await api(`/guilds/${guildId}/modules/levels/reward?level=${level}`, {
+      method: "DELETE",
+    });
+    levelRewards.reload();
+  }
 
   return (
     <div className="module-page">
@@ -174,6 +209,72 @@ export default function Leveling() {
           </div>
         </div>
       </div>
+
+      <h1 className="section-title">ROLE REWARDS</h1>
+      <div className="panel panel-row">
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="leveling-rr-level" className="field-label">
+              LEVEL
+            </label>
+            <input
+              id="leveling-rr-level"
+              className="input"
+              type="text"
+              value={rrLevel}
+              onChange={(e) => setRRLevel(e.target.value)}
+            />
+            <p className="field-hint">Level to achieve to get this role</p>
+          </div>
+          <div className="field">
+            <label htmlFor="leveling-rr-role" className="field-label">
+              ROLE
+            </label>
+            <RoleSelect
+              roles={roles.data}
+              value={roleId}
+              onChange={setRoleId}
+            />
+            <p className="field-hint">Role to get</p>
+          </div>
+          <div className="field">
+            <span className="field-label" aria-hidden="true">
+              &nbsp;
+            </span>
+            <button className="btn btn-outline" onClick={addLevelReward}>
+              ADD
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <h2 className="section-title">EXISTING ROLE REWARDS</h2>
+      <div className="panel">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>LEVEL</th>
+              <th>ROLE</th>
+              <th>DELETE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {levelRewards.data.map((rr) => (
+              <tr key={`${rr.role_id}-${rr.level}`}>
+                <td>{rr.level}</td>
+                <td>{roleName(rr.role_id)}</td>
+                <td>
+                  <DeleteButton
+                    label={`Remove auto role ${roleName(rr.role_id)}`}
+                    onClick={() => deleteRoleReward(rr.level)}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       <button className="save-button" onClick={save}>
         SAVE
       </button>
@@ -200,26 +301,42 @@ function CurveSettings({ curve, params, setParam }) {
 }
 
 function CurvePreview({ xp, maxLevel = 50 }) {
-  const W = 400,
-    H = 160;
-  const maxXP = xp(maxLevel) || 1;
-  const pts = Array.from(
-    { length: maxLevel + 1 },
-    (_, n) => `${(n / maxLevel) * W},${H - (xp(n) / maxXP) * H}`,
-  ).join(" ");
+  const data = Array.from({ length: maxLevel + 1 }, (_, level) => ({
+    level,
+    xp: xp(level),
+  }));
+
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      width={W}
-      height={H}
-      className="curve-preview"
-    >
-      <polyline
-        points={pts}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-    </svg>
+    <ResponsiveContainer width={500} height={200}>
+      <LineChart data={data}>
+        <XAxis
+          dataKey="level"
+          stroke="var(--muted)"
+          tick={{ fill: "var(--muted)" }}
+          strokeWidth={2}
+        />
+        <YAxis
+          stroke="var(--muted)"
+          tick={{ fill: "var(--muted)" }}
+          strokeWidth={2}
+        />
+        <Tooltip
+          contentStyle={{
+            background: "var(--dark)",
+            border: "var(--line-thin)",
+          }}
+          labelStyle={{ color: "var(--muted)" }}
+          itemStyle={{ color: "var(--light)" }}
+          cursor={{ stroke: "var(--muted)" }}
+        />
+        <Line
+          type="monotone"
+          dataKey="xp"
+          stroke="var(--light)"
+          strokeWidth={2}
+          dot={false}
+        />
+      </LineChart>
+    </ResponsiveContainer>
   );
 }
