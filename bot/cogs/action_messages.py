@@ -44,7 +44,8 @@ class ActionMessages(commands.Cog):
 
         try:
             channel = guild.get_channel(result["channel_id"]) or await guild.fetch_channel(result["channel_id"])
-            text = render(template, {"server_name": guild.name, **(values or {}), **{n: "" for n in images}})
+            text = render(template, {"server_name": guild.name, "member_count": guild.member_count, "description": guild.description, "id": guild.id, "owner_id": guild.owner_id, "boost_level": guild.premium_tier, "vanity_url": guild.vanity_url
+                                     **(values or {}), **{n: "" for n in images}})
 
             await channel.send(text, files=files, allowed_mentions=ALLOWED_MENTIONS)
         except discord.HTTPException:

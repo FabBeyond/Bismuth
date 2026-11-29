@@ -5,7 +5,15 @@ import { useParams } from "react-router";
 import StatusMessage from "../components/StatusMessage";
 import DeleteButton from "../components/DeleteButton";
 
-const GENERAL_PARAMS = ["server_name"];
+const GENERAL_PARAMS = [
+  "server_name",
+  "member_count",
+  "description",
+  "id",
+  "owner_id",
+  "boost_level",
+  "vanity_url",
+];
 const ACTIONS = [
   { category: true, name: "General" },
   {
@@ -161,7 +169,8 @@ export default function ActionMessages() {
         />
         <p className="field-hint">
           Discord markdown works + custom placeholders:
-          {" " + availableParams.join(", ")}
+          <br />
+          {availableParams.join(", ")}
         </p>
         <button className="btn btn-outline" onClick={addActionMessage}>
           ADD
