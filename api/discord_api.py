@@ -59,6 +59,9 @@ async def bot_put(path: str):
     raise_for_discord(r)
 
 async def bot_request(method: str, path: str, json: dict | None = None):
+    if ".." in path:
+        raise HTTPException(400, "Invalid path")
+        
     async with httpx.AsyncClient() as client:
         for attempt in range(3):
             r = await client.request(method, f"{API}{path}",

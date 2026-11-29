@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
     yield
     await app.state.db.close()
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET,

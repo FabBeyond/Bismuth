@@ -1,21 +1,22 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
+Snowflake = Annotated[str, Field(pattern=r"^\d{17,20}$")]
 
 class ModuleUpdate(BaseModel):
     enabled: bool
 
 class ReactionRole(BaseModel):
-    channel_id: str = Field(pattern=r"^\d{17,20}$")
-    message_id: str = Field(pattern=r"^\d{17,20}$")
+    channel_id: Snowflake
+    message_id: Snowflake
     emoji: str
-    role_id: str = Field(pattern=r"^\d{17,20}$")
+    role_id: Snowflake
 
 class AutoRole(BaseModel):
-    role_id: str = Field(pattern=r"^\d{17,20}$")
+    role_id: Snowflake
 
 class Honeypot(BaseModel):
-    channel_id: str = Field(pattern=r"^\d{17,20}$")
+    channel_id: Snowflake
     action: Literal["kick", "ban"]
     message: str | None = Field(default=None, max_length=2000)
     delete_seconds: int = Field(default=3600, ge=0, le=604800)
@@ -26,7 +27,7 @@ class LevelSettings(BaseModel):
     cooldown: int = Field(default=60, ge=0, le=3600)
     curve_type: Literal["linear", "quadratic"] = "quadratic"
     curve_params: dict = Field(default_factory=lambda: {"a": 5, "b": 50})
-    announce_channel_id: str | None = Field(pattern=r"^\d{17,20}$", default=None)
+    announce_channel_id: Snowflake | None = None
 
     @model_validator(mode="after")
     def check_ranges(self):
@@ -52,12 +53,12 @@ class QuadraticParams(BaseModel):
 
 class LevelReward(BaseModel):
     level: int = Field(ge=1)
-    role_id: int = Field(pattern=r"^\d{17,20}$")
+    role_id: int
 
 class ActionMessage(BaseModel):
     action: Literal["join", "leave", "boost", "new_emoji", "update_emoji", "delete_emoji", "new_sticker", "update_sticker", "delete_sticker", "new_soundboard", "update_soundboard", "delete_soundboard", "icon_change", "name_change", "banner_change"]
     message: str = Field(min_length=1, max_length=2000)
-    channel_id: str = Field(pattern=r"^\d{17,20}$")
+    channel_id: Snowflake
 
 CURVE_PARAMS = {"linear": LinearParams, "quadratic": QuadraticParams}
 

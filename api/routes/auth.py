@@ -39,7 +39,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
             "redirect_uri": REDIRECT_URI
         })
         if token.is_error:
-            print("Discord token error:", token.status_code, token.text)
+            print("Discord token error:", token.status_code)
         raise_for_discord(token)
         access_token = token.json()["access_token"]
 
