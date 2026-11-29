@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import { api, useApi } from "../api";
+import { addModuleData, deleteModuleData, useApi } from "../api";
 import StatusMessage from "../components/StatusMessage";
 import { ChannelSelect, Select } from "../components/Select.jsx";
 import { useState } from "react";
@@ -26,25 +26,6 @@ export default function Honeypot() {
 
   const channelName = (id) =>
     channels.data.find((c) => c.id === id)?.name ?? "deleted-channel";
-
-  async function addHoneypotChannel() {
-    await api(`/guilds/${guildId}/modules/honeypot`, {
-      method: "POST",
-      body: {
-        channel_id: channelId,
-        action: action,
-        ...(deleteSeconds !== "" && { delete_seconds: Number(deleteSeconds) }),
-        ...(message !== "" && { message }),
-      },
-    });
-    existingHP.reload();
-  }
-  async function deleteHoneypot(hp) {
-    await api(`/guilds/${guildId}/modules/honeypot/${hp.channel_id}`, {
-      method: "DELETE",
-    });
-    existingHP.reload();
-  }
 
   return (
     <div className="module-page">
@@ -108,7 +89,22 @@ export default function Honeypot() {
             <span className="field-label" aria-hidden="true">
               &nbsp;
             </span>
-            <button className="btn btn-outline" onClick={addHoneypotChannel}>
+            <button
+              className="btn btn-outline"
+              onClick={addModuleData(
+                guildId,
+                `honeypot`,
+                {
+                  channel_id: channelId,
+                  action: action,
+                  ...(deleteSeconds !== "" && {
+                    delete_seconds: Number(deleteSeconds),
+                  }),
+                  ...(message !== "" && { message }),
+                },
+                existingHP.reload,
+              )}
+            >
               ADD
             </button>
           </div>
@@ -137,7 +133,13 @@ export default function Honeypot() {
                 <td>
                   <DeleteButton
                     label="Delete reaction role"
-                    onClick={() => deleteHoneypot(hp)}
+                    onClick={() =>
+                      deleteModuleData(
+                        guildId,
+                        `honeypot/${hp.channel_id}`,
+                        existingHP.reload,
+                      )
+                    }
                   />
                 </td>
               </tr>

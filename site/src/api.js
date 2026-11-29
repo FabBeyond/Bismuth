@@ -43,3 +43,17 @@ export function useApi(path) {
 
   return { ...state, reload: () => setVersion((v) => v + 1) };
 }
+
+export async function addModuleData(guildId, suffix, body, reload) {
+  await api(`/guilds/${guildId}/modules/${suffix}`, {
+    method: "POST",
+    body: body,
+  });
+  reload();
+}
+export async function deleteModuleData(guildId, suffix, reload) {
+  api(`/guilds/${guildId}/modules/${suffix}`, {
+    method: "DELETE",
+  });
+  reload();
+}

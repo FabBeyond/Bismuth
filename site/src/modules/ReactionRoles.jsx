@@ -1,7 +1,7 @@
 import { useState, lazy, Suspense } from "react";
 import { useParams } from "react-router";
 import { PlusIcon } from "lucide-react";
-import { api, useApi } from "../api";
+import { api, deleteModuleData, useApi } from "../api";
 import { getCDN } from "../discord";
 import DeleteButton from "../components/DeleteButton";
 import Emoji from "../components/Emoji";
@@ -219,7 +219,13 @@ export default function ReactionRoles() {
                 <td>
                   <DeleteButton
                     label="Delete reaction role"
-                    onClick={() => deleteReactionRole(rr)}
+                    onClick={() =>
+                      deleteModuleData(
+                        guildId,
+                        `reactionroles/${rr.message_id}?emoji=${encodeURIComponent(rr.emoji)}`,
+                        existingRR.reload,
+                      )
+                    }
                   />
                 </td>
               </tr>

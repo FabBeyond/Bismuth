@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChannelSelect, Select } from "../components/Select";
-import { api, useApi } from "../api";
+import { addModuleData, deleteModuleData, useApi } from "../api";
 import { useParams } from "react-router";
 import StatusMessage from "../components/StatusMessage";
 import DeleteButton from "../components/DeleteButton";
@@ -103,20 +103,6 @@ export default function ActionMessages() {
   if (channels.error || existingAM.error)
     return <StatusMessage>Couldn't load server data.</StatusMessage>;
 
-  async function addActionMessage() {
-    await api(`/guilds/${guildId}/modules/actionmessages`, {
-      method: "POST",
-      body: { channel_id: channelId, message: message, action: selectedAction },
-    });
-    existingAM.reload();
-  }
-  async function deleteActionMessage(action) {
-    await api(`/guilds/${guildId}/modules/actionmessages/${action}`, {
-      method: "DELETE",
-    });
-    existingAM.reload();
-  }
-
   const channelName = (id) =>
     channels.data.find((c) => c.id === id)?.name ?? "deleted-channel";
 
@@ -172,7 +158,21 @@ export default function ActionMessages() {
           <br />
           {availableParams.join(", ")}
         </p>
-        <button className="btn btn-outline" onClick={addActionMessage}>
+        <button
+          className="btn btn-outline"
+          onClick={() =>
+            addModuleData(
+              guildId,
+              "actionmessages",
+              {
+                channel_id: channelId,
+                message: message,
+                action: selectedAction,
+              },
+              existingAM.reload,
+            )
+          }
+        >
           ADD
         </button>
       </div>
@@ -200,7 +200,13 @@ export default function ActionMessages() {
                 <td>
                   <DeleteButton
                     label={`Remove action message`}
-                    onClick={() => deleteActionMessage(am.action)}
+                    onClick={() =>
+                      deleteModuleData(
+                        guildId,
+                        `actionmessages/${am.action}`,
+                        existingAM.reload,
+                      )
+                    }
                   />
                 </td>
               </tr>

@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import { useApi, api } from "../api";
+import { useApi, api, addModuleData, deleteModuleData } from "../api";
 import StatusMessage from "../components/StatusMessage";
 import { useEffect, useState } from "react";
 import { ChannelSelect, RoleSelect } from "../components/Select";
@@ -107,20 +107,6 @@ export default function Leveling() {
 
   const roleName = (id) =>
     roles.data.find((r) => r.id === id)?.name ?? "deleted-role";
-
-  async function addLevelReward() {
-    await api(`/guilds/${guildId}/modules/levels/reward`, {
-      method: "POST",
-      body: { level: rrLevel, role_id: roleId },
-    });
-    levelRewards.reload();
-  }
-  async function deleteRoleReward(level) {
-    await api(`/guilds/${guildId}/modules/levels/reward?level=${level}`, {
-      method: "DELETE",
-    });
-    levelRewards.reload();
-  }
 
   return (
     <div className="module-page">
@@ -241,7 +227,15 @@ export default function Leveling() {
             <span className="field-label" aria-hidden="true">
               &nbsp;
             </span>
-            <button className="btn btn-outline" onClick={addLevelReward}>
+            <button
+              className="btn btn-outline"
+              onClick={addModuleData(
+                guildId,
+                `leveling`,
+                { level: rrLevel, role_id: roleId },
+                levelRewards.reload,
+              )}
+            >
               ADD
             </button>
           </div>
@@ -266,7 +260,13 @@ export default function Leveling() {
                 <td>
                   <DeleteButton
                     label={`Remove auto role ${roleName(rr.role_id)}`}
-                    onClick={() => deleteRoleReward(rr.level)}
+                    onClick={() =>
+                      deleteModuleData(
+                        guildId,
+                        `levels/reward?level=${rr.level}`,
+                        levelRewards.reload,
+                      )
+                    }
                   />
                 </td>
               </tr>

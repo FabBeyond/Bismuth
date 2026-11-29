@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { api, useApi } from "../api";
+import { addModuleData, deleteModuleData, useApi } from "../api";
 import DeleteButton from "../components/DeleteButton";
 import { RoleSelect } from "../components/Select";
 import StatusMessage from "../components/StatusMessage";
@@ -19,27 +19,22 @@ export default function AutoRoles() {
   const roleName = (id) =>
     roles.data.find((r) => r.id === id)?.name ?? "deleted-role";
 
-  async function addAutoRole() {
-    await api(`/guilds/${guildId}/modules/autoroles`, {
-      method: "POST",
-      body: { role_id: roleId },
-    });
-    autoRoles.reload();
-  }
-
-  async function deleteAutoRole(id) {
-    await api(`/guilds/${guildId}/modules/autoroles/${id}`, {
-      method: "DELETE",
-    });
-    autoRoles.reload();
-  }
-
   return (
     <div className="module-page">
       <h1 className="section-title">AUTO ROLES</h1>
       <div className="panel panel-row">
         <RoleSelect roles={roles.data} value={roleId} onChange={setRoleId} />
-        <button className="btn btn-outline" onClick={addAutoRole}>
+        <button
+          className="btn btn-outline"
+          onClick={() =>
+            addModuleData(
+              guildId,
+              `autoroles`,
+              { role_id: roleId },
+              autoRoles.reload,
+            )
+          }
+        >
           ADD
         </button>
       </div>
@@ -60,7 +55,13 @@ export default function AutoRoles() {
                 <td>
                   <DeleteButton
                     label={`Remove auto role ${roleName(ar.role_id)}`}
-                    onClick={() => deleteAutoRole(ar.role_id)}
+                    onClick={() =>
+                      deleteModuleData(
+                        guildId,
+                        `autoroles/${ar.role_id}`,
+                        autoRoles.reload,
+                      )
+                    }
                   />
                 </td>
               </tr>
