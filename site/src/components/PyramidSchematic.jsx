@@ -3,7 +3,7 @@ import pyramid from "../assets/MainPagePyramid.svg";
 export default function PyramidSchematic() {
   return (
     <div className="pyramid-schematic">
-      <img src={pyramid} alt="" />
+      <img src={pyramid} />
       <table className="pyramid-table">
         <tbody>
           <tr>
@@ -16,7 +16,7 @@ export default function PyramidSchematic() {
           </tr>
           <tr>
             <td>REVISION</td>
-            <td>ALPHA - NOT RELEASED</td>
+            <td>ALPHA - 0.10</td>
           </tr>
         </tbody>
       </table>
