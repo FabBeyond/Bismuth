@@ -232,6 +232,8 @@ async def list_action_messages(request: Request, guild_id: int, g: dict = Depend
 
 @router.post("/api/guilds/{guild_id}/modules/actionmessages")
 async def add_action_message(request: Request, guild_id: int, body: ActionMessage, g: dict = Depends(require_guild_manager)):
+    await channel_guild_check(guild_id, body.channel_id)
+
     await request.app.state.db.execute(
         """
         INSERT INTO action_messages (guild_id, action, message, channel_id)
