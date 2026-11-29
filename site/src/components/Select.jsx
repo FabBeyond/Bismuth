@@ -22,11 +22,19 @@ export function Select({
       <option value="" disabled>
         {placeholder}
       </option>
-      {items.map((item) => (
-        <option key={item.id} value={item.id}>
-          {format(item)}
-        </option>
-      ))}
+      {items.map((item) => {
+        if (item.category)
+          return (
+            <option value={item.name} disabled key={item.name}>
+              {format(item)}
+            </option>
+          );
+        return (
+          <option key={item.id} value={item.id}>
+            {format(item)}
+          </option>
+        );
+      })}
     </select>
   );
 }
