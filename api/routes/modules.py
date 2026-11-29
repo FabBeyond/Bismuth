@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from deps import require_guild_manager, require_module_id
-from models import ModuleUpdate, ReactionRole, AutoRole, Honeypot, LevelSettings, LevelReward
+from models import ModuleUpdate, ReactionRole, AutoRole, Honeypot, LevelSettings, LevelReward, ActionMessage
 from discord_api import bot_put, channel_guild_check
 from urllib.parse import quote
 
@@ -215,6 +215,44 @@ async def save_leveling_settings(request: Request, guild_id: int, body: LevelSet
 
     return {"ok": True}
 
+@router.get("/api/guilds/{guild_id}/modules/actionmessages")
+async def list_action_messages(request: Request, guild_id: int, g: dict = Depends(require_guild_manager)):
+    rows = await request.app.state.db.fetch(
+        "SELECT * FROM action_messages WHERE guild_id = $1", guild_id
+    )
+
+    return [
+        {
+            "action": r["action"],
+            "message": r["message"],
+            "channel_id": str(r["channel_id"])
+        }
+        for r in rows
+    ]
+
+@router.post("/api/guilds/{guild_id}/modules/actionmessages")
+async def add_action_message(request: Request, guild_id: int, body: ActionMessage, g: dict = Depends(require_guild_manager)):
+    await request.app.state.db.execute(
+        """
+        INSERT INTO action_messages (guild_id, action, message, channel_id)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (guild_id, action)
+        DO UPDATE SET message = EXCLUDED.message, channel_id = EXCLUDED.channel_id
+        """, guild_id, body.action, body.message, int(body.channel_id)
+    )
+
+@router.delete("/api/guilds/{guild_id}/modules/actionmessages/{action}")
+async def remove_action_message(request: Request, guild_id: int, action: str, g: dict = Depends(require_guild_manager)):
+    result = await request.app.state.db.execute(
+        """
+        DELETE FROM action_messages
+        WHERE guild_id = $1 AND action = $2
+        """, guild_id, action
+    )
+    if result == "DELETE 0":
+        raise HTTPException(404, "Action not found")
+
+    return {"ok": True}
 
 @router.post("/api/guilds/{guild_id}/modules/{module_id}/toggle",
 dependencies=[Depends(require_module_id)])

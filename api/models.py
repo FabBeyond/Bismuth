@@ -54,6 +54,11 @@ class LevelReward(BaseModel):
     level: int = Field(ge=1)
     role_id: int
 
+class ActionMessage(BaseModel):
+    action: Literal["join", "leave", "boost", "new_emoji", "update_emoji", "delete_emoji", "new_sticker", "update_sticker", "delete_sticker"]
+    message: str = Field(default="", max_length=2000)
+    channel_id: str
+
 CURVE_PARAMS = {"linear": LinearParams, "quadratic": QuadraticParams}
 
 class SendMessage(BaseModel):
