@@ -5,30 +5,80 @@ import { useParams } from "react-router";
 import StatusMessage from "../components/StatusMessage";
 import DeleteButton from "../components/DeleteButton";
 
+const GENERAL_PARAMS = ["server_name"];
 const ACTIONS = [
   { category: true, name: "General" },
   {
     id: "join",
     name: "Join",
+    params: ["user_name", "user_mention"],
   },
-  { id: "leave", name: "Leave" },
-  { id: "boost", name: "Boost" },
+  { id: "leave", name: "Leave", params: ["user_name"] },
+  { id: "boost", name: "Boost", params: ["user_name", "user_mention"] },
   { category: true, name: "Emojis" },
-  { id: "new_emoji", name: "New Emoji" },
-  { id: "update_emoji", name: "Update Emoji" },
-  { id: "delete_emoji", name: "Delete Emoji" },
+  {
+    id: "new_emoji",
+    name: "New Emoji",
+    params: ["emoji", "emoji_name", "emoji_id"],
+  },
+  {
+    id: "update_emoji",
+    name: "Update Emoji",
+    params: ["emoji", "emoji_name_old", "emoji_name_new", "emoji_id"],
+  },
+  {
+    id: "delete_emoji",
+    name: "Delete Emoji",
+    params: ["emoji_name", "emoji_id"],
+  },
   { category: true, name: "Stickers" },
-  { id: "new_sticker", name: "New Sticker" },
-  { id: "update_sticker", name: "Update Sticker" },
-  { id: "delete_sticker", name: "Delete Sticker" },
+  {
+    id: "new_sticker",
+    name: "New Sticker",
+    params: ["sticker", "sticker_name", "sticker_id"],
+  },
+  {
+    id: "update_sticker",
+    name: "Update Sticker",
+    params: ["sticker", "sticker_name_old", "sticker_name_new", "sticker_id"],
+  },
+  {
+    id: "delete_sticker",
+    name: "Delete Sticker",
+    params: ["sticker_name", "sticker_id"],
+  },
   { category: true, name: "Soundboard" },
-  { id: "new_soundboard", name: "New Soundboard Sound" },
-  { id: "update_soundboard", name: "Update Soundboard Sound" },
-  { id: "delete_soundboard", name: "Delete Soundboard Sound" },
+  {
+    id: "new_soundboard",
+    name: "New Soundboard Sound",
+    params: ["soundboard_name", "soundboard_id"],
+  },
+  {
+    id: "update_soundboard",
+    name: "Update Soundboard Sound",
+    params: ["soundboard_name_old", "soundboard_name_new", "soundboard_id"],
+  },
+  {
+    id: "delete_soundboard",
+    name: "Delete Soundboard Sound",
+    params: ["soundboard_name", "soundboard_id"],
+  },
   { category: true, name: "Server" },
-  { id: "icon_change", name: "Server Icon Change" },
-  { id: "name_change", name: "Server Name Change" },
-  { id: "banner_change", name: "Server Banner Change" },
+  {
+    id: "icon_change",
+    name: "Server Icon Change",
+    params: ["icon_new"],
+  },
+  {
+    id: "name_change",
+    name: "Server Name Change",
+    params: ["name_old", "name_new"],
+  },
+  {
+    id: "banner_change",
+    name: "Server Banner Change",
+    params: ["banner_new"],
+  },
 ];
 
 export default function ActionMessages() {
@@ -62,8 +112,9 @@ export default function ActionMessages() {
   const channelName = (id) =>
     channels.data.find((c) => c.id === id)?.name ?? "deleted-channel";
 
-  console.log(channels.data);
-  console.log(existingAM.data);
+  const availableParams = GENERAL_PARAMS.concat(
+    ACTIONS.find((action) => action.id === selectedAction)?.params ?? [],
+  ).map((param) => `{${param}}`);
 
   return (
     <div className="module-page">
@@ -108,6 +159,10 @@ export default function ActionMessages() {
           onChange={(e) => setMessage(e.target.value)}
           maxLength={2000}
         />
+        <p className="field-hint">
+          Discord markdown works + custom placeholders:
+          {" " + availableParams.join(", ")}
+        </p>
         <button className="btn btn-outline" onClick={addActionMessage}>
           ADD
         </button>
@@ -128,7 +183,8 @@ export default function ActionMessages() {
             {existingAM.data.map((am) => (
               <tr key={am.action}>
                 <td>
-                  {ACTIONS.find((action) => action.id === am.action).name}
+                  {ACTIONS.find((action) => action.id === am.action)?.name ??
+                    am.action}
                 </td>
                 <td>#{channelName(am.channel_id)}</td>
                 <td>{am.message}</td>
