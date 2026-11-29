@@ -11,7 +11,7 @@ export default function Home() {
             Built with modules you can enable at your will.
           </p>
         </div>
-        <div>
+        <div className="pyramid-col">
           <PyramidSchematic />
         </div>
       </div>

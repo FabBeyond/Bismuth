@@ -39,6 +39,14 @@ export default function Navbar() {
       <nav className="nav-right">
         <a
           className="nav-link"
+          href="https://github.com/FabBeyond/Bismuth/issues/new"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Suggest Feature
+        </a>
+        <a
+          className="nav-link"
           href="https://github.com/FabBeyond/Bismuth"
           target="_blank"
           rel="noreferrer"
