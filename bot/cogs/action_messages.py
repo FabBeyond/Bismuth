@@ -1,10 +1,9 @@
 from collections.abc import Sequence
 
 import discord
-from discord import app_commands, guild
 from discord.ext import commands
 
-from utils.utils import guild_module_active
+from utils.utils import guild_module_active, render
 
 BOOST_TYPES = {
     discord.MessageType.premium_guild_subscription,
@@ -12,8 +11,8 @@ BOOST_TYPES = {
     discord.MessageType.premium_guild_tier_2,
     discord.MessageType.premium_guild_tier_3
 }
-
 WATCHED = {"name", "icon", "banner"}
+ALLOWED_MENTIONS = discord.AllowedMentions(everyone=False, roles=False, users=True)
 
 class ActionMessages(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -26,167 +25,145 @@ class ActionMessages(commands.Cog):
             guild_id, action
         )
 
-    @commands.Cog.listener()
-    async def on_member_join(self, member: discord.Member):
-        if not await self.module_active(member.guild.id):
+    async def send_action(self, guild: discord.Guild | None, action: str, values: dict[str, str] | None = None, images = None):
+        if guild is None or not await self.module_active(guild.id):
             return
 
-        result = await self.get_action(member.guild.id, "join")
+        result = await self.get_action(guild.id, action)
         if result is None:
             return
 
-        channel = await member.guild.fetch_channel(result["channel_id"])
-        await channel.send(result["message"])
+        template = result["message"]
+        images = images or {}
+
+        files = []
+        for name, asset in images.items():
+            if asset is not None and f"{{{name}}}" in template:
+                ext = "gif" if asset.is_animated() else "png"
+                files.append(await asset.to_file(filename=f"{name}.{ext}"))
+
+        try:
+            channel = guild.get_channel(result["channel_id"]) or await guild.fetch_channel(result["channel_id"])
+            text = render(template, {"server_name": guild.name, **(values or {}), **{n: "" for n in images}})
+
+            await channel.send(text, files=files, allowed_mentions=ALLOWED_MENTIONS)
+        except discord.HTTPException:
+            pass
+
+    @commands.Cog.listener()
+    async def on_member_join(self, member: discord.Member):
+        await self.send_action(member.guild, "join", {
+            "user_name": member.name,
+            "user_mention": member.mention
+        })
 
     @commands.Cog.listener()
     async def on_raw_member_remove(self, payload: discord.RawMemberRemoveEvent):
-        guild = self.bot.get_guild(payload.guild_id)
-        if guild is None:
-            return
-        if not await self.module_active(guild.id):
-            return
-
-        user = payload.user
-
-        result = await self.get_action(guild.id, "leave")
-        if result is None:
-            return
-
-        channel = await guild.fetch_channel(result["channel_id"])
-        await channel.send(result["message"])
+        await self.send_action(self.bot.get_guild(payload.guild_id), "leave", {
+            "user_name": payload.user.name
+        })
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.guild is None or message.type not in BOOST_TYPES:
-            return
-        if not await self.module_active(message.guild.id):
+        if message.type not in BOOST_TYPES:
             return
 
-        booster = message.author
-
-        result = await self.get_action(message.guild.id, "boost")
-        if result is None:
-            return
-
-        channel = await message.guild.fetch_channel(result["channel_id"])
-        await channel.send(result["message"])
+        await self.send_action(message.guild, "boost", {
+            "user_name": message.author.name,
+            "user_mention": message.author.mention
+        })
 
     @commands.Cog.listener()
     async def on_guild_emojis_update(self, guild: discord.Guild, before: Sequence[discord.Emoji], after: Sequence[discord.Emoji]):
-        if not await self.module_active(guild.id):
-            return
-
         added, removed, renamed = self.get_changes(before, after)
 
-        if added:
-            new_result = await self.get_action(guild.id, "new_emoji")
-            if new_result is not None:
-                channel = await guild.fetch_channel(new_result["channel_id"])
-                await channel.send(new_result["message"])
+        for emoji in added:
+            await self.send_action(guild, "new_emoji", {
+                "emoji": str(emoji),
+                "emoji_name": emoji.name,
+                "emoji_id": str(emoji.id)
+            })
 
-        if renamed:
-            update_result = await self.get_action(guild.id, "update_emoji")
-            if update_result is not None:
-                channel = await guild.fetch_channel(update_result["channel_id"])
-                await channel.send(update_result["message"])
+        for old_emoji, new_emoji in renamed:
+            await self.send_action(guild, "update_emoji", {
+                "emoji": str(new_emoji),
+                "emoji_name_old": old_emoji.name,
+                "emoji_name_new": new_emoji.name,
+                "emoji_id": str(new_emoji.id)
+            })
 
-        if removed:
-            delete_result = await self.get_action(guild.id, "delete_emoji")
-            if delete_result is not None:
-                channel = await guild.fetch_channel(delete_result["channel_id"])
-                await channel.send(delete_result["message"])
+        for emoji in removed:
+            await self.send_action(guild, "delete_emoji", {
+                "emoji_name": emoji.name,
+                "emoji_id": str(emoji.id)
+            })
 
     @commands.Cog.listener()
     async def on_guild_stickers_update(self, guild: discord.Guild, before: Sequence[discord.GuildSticker], after: Sequence[discord.GuildSticker]):
-        if not await self.module_active(guild.id):
-            return
-
         added, removed, renamed = self.get_changes(before, after)
 
-        if added:
-            new_result = await self.get_action(guild.id, "new_sticker")
-            if new_result is not None:
-                channel = await guild.fetch_channel(new_result["channel_id"])
-                await channel.send(new_result["message"])
+        for sticker in added:
+            await self.send_action(guild, "new_sticker", {
+                "sticker": sticker.url,
+                "sticker_name": sticker.name,
+                "sticker_id": str(sticker.id)
+            })
 
-        if renamed:
-            update_result = await self.get_action(guild.id, "update_sticker")
-            if update_result is not None:
-                channel = await guild.fetch_channel(update_result["channel_id"])
-                await channel.send(update_result["message"])
+        for old_sticker, new_sticker in renamed:
+            await self.send_action(guild, "update_sticker", {
+                "sticker": new_sticker.url,
+                "sticker_name_old": old_sticker.name,
+                "sticker_name_new": new_sticker.name,
+                "sticker_id": str(new_sticker.id)
+            })
 
-        if removed:
-            delete_result = await self.get_action(guild.id, "delete_sticker")
-            if delete_result is not None:
-                channel = await guild.fetch_channel(delete_result["channel_id"])
-                await channel.send(delete_result["message"])
+        for sticker in removed:
+            await self.send_action(guild, "delete_sticker", {
+                "sticker_name": sticker.name,
+                "sticker_id": str(sticker.id)
+            })
 
     @commands.Cog.listener()
     async def on_soundboard_sound_create(self, sound: discord.SoundboardSound):
-        if not self.module_active(guild.id):
-            return
-
-        result = await self.get_action(sound.guild.id, "new_soundboard")
-        if result is None:
-            return
-
-        channel = await sound.guild.get_channel(result["channel_id"])
-        await channel.send(result["message"])
-
-    @commands.Cog.listener()
-    async def on_soundboard_sound_delete(self, sound: discord.SoundboardSound):
-        if not self.module_active(guild.id):
-            return
-
-        result = await self.get_action(sound.guild.id, "delete_soundboard")
-        if result is None:
-            return
-
-        channel = await sound.guild.get_channel(result["channel_id"])
-        await channel.send(result["message"])
+        await self.send_action(sound.guild, "new_soundboard", {
+            "soundboard_name": sound.name,
+            "soundboard_id": str(sound.id)
+        })
 
     @commands.Cog.listener()
     async def on_soundboard_sound_update(self, before: discord.SoundboardSound, after: discord.SoundboardSound):
-        if not self.module_active(guild.id):
+        if before.name == after.name:
             return
 
-        result = await self.get_action(after.guild.id, "update_soundboard")
-        if result is None:
-            return
+        await self.send_action(after.guild, "update_soundboard", {
+            "soundboard_name_old": before.name,
+            "soundboard_name_new": after.name,
+            "soundboard_id": str(after.id)
+        })
 
-        channel = await after.guild.get_channel(result["channel_id"])
-        await channel.send(result["message"])
+    @commands.Cog.listener()
+    async def on_soundboard_sound_delete(self, sound: discord.SoundboardSound):
+        await self.send_action(sound.guild, "delete_soundboard", {
+            "soundboard_name": sound.name,
+            "soundboard_id": str(sound.id)
+        })
 
     @commands.Cog.listener()
     async def on_guild_update(self, before: discord.Guild, after: discord.Guild):
-        if not self.module_active(after.id):
-            return
+        changed = self.changed_attrs(before, after)
 
-        changed = self.changed_attr(before, after)
+        if "name" in changed:
+            old_name, new_name = changed["name"]
+            await self.send_action(after, "name_change", {
+                "name_old": old_name,
+                "name_new": new_name
+            })
 
-        if changed["name"] is not None:
-            result = await self.get_action(after.guild.id, "name_change")
-            if result is None:
-                return
+        if "icon" in changed:
+            await self.send_action(after, "icon_change", images={"icon_new": after.icon})
 
-            channel = await after.guild.get_channel(result["channel_id"])
-            await channel.send(result["message"])
-
-        if changed["icon"] is not None:
-            result = await self.get_action(after.guild.id, "icon_change")
-            if result is None:
-                return
-
-            channel = await after.guild.get_channel(result["channel_id"])
-            await channel.send(result["message"])
-
-        if changed["banner"] is not None:
-            result = await self.get_action(after.guild.id, "banner_change")
-            if result is None:
-                return
-
-            channel = await after.guild.get_channel(result["channel_id"])
-            await channel.send(result["message"])
+        if "banner" in changed:
+            await self.send_action(after, "banner_change", images={"banner_new": after.banner})
 
     def get_changes(self, before: Sequence, after: Sequence):
         old = {e.id: e for e in before}
@@ -198,10 +175,10 @@ class ActionMessages(commands.Cog):
 
         return added, removed, renamed
 
-    def changed_attrs(self, before, after, attr=WATCHED):
+    def changed_attrs(self, before, after, attrs=WATCHED):
         return {
             a: (getattr(before, a), getattr(after, a))
-            for a in attr
+            for a in attrs
             if getattr(before, a) != getattr(after, a)
         }
 
