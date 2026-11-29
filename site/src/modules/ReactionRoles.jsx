@@ -77,14 +77,6 @@ export default function ReactionRoles() {
     existingRR.reload();
   }
 
-  async function deleteReactionRole(rr) {
-    await api(
-      `/guilds/${guildId}/modules/reactionroles/${rr.message_id}?emoji=${encodeURIComponent(rr.emoji)}`,
-      { method: "DELETE" },
-    );
-    existingRR.reload();
-  }
-
   return (
     <div className="module-page">
       <h1 className="section-title">REACTION ROLES</h1>
